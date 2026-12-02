@@ -590,7 +590,7 @@ function initSafariQuiz() {
     let recommended = {
       title: 'Classic Crocodile & Wildlife Safari',
       duration: '2 Hours',
-      priceUSD: 35,
+     // priceUSD: 35,
       desc: 'Our premier small-boat river expedition focusing on close, ethical encounters with basking saltwater crocodiles and birdlife.',
       packageId: 'classic'
     };
@@ -599,7 +599,7 @@ function initSafariQuiz() {
       recommended = {
         title: 'Private Photography & Wildlife Special',
         duration: '3 Hours',
-        priceUSD: 65,
+       // priceUSD: 65,
         desc: 'Custom low-speed boat maneuverings for telephoto lenses, optimal angles, and silent drift near crocodiles and kingfishers.',
         packageId: 'photo'
       };
@@ -607,7 +607,7 @@ function initSafariQuiz() {
       recommended = {
         title: 'Golden Sunset River Cruise',
         duration: '2 Hours',
-        priceUSD: 40,
+      //  priceUSD: 40,
         desc: 'Tranquil twilight river gliding with glowing orange reflections, cooler breeze, and evening crocodile surfacing.',
         packageId: 'sunset'
       };
@@ -615,7 +615,7 @@ function initSafariQuiz() {
       recommended = {
         title: 'Family River Adventure & Fruit Platter',
         duration: '2 Hours',
-        priceUSD: 35,
+     //   priceUSD: 35,
         desc: 'Kid-friendly life jackets, interactive wildlife identification with guide Bashitha, fresh tropical fruit platter, and relaxed pacing.',
         packageId: 'family'
       };
