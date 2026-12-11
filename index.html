@@ -492,6 +492,61 @@
     </div>
   </section>
 
+
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="\scripts\reviews.js"></script>
+<!-- ------------------------------------------------------ -->
+<section id="reviews" class="reviews-section">
+    <div class="reviews-container">
+
+        <h2>Guest Reviews</h2>
+        <p>Share your experience with Crocodile Watching Matara.</p>
+
+        <form id="review-form" onsubmit="submitReview(event)">
+
+            <label>Your Name</label>
+            <input
+                id="reviewer-name"
+                type="text"
+                maxlength="80"
+                required
+                placeholder="Enter your name">
+
+            <label>Your Country</label>
+            <input
+                id="reviewer-country"
+                type="text"
+                maxlength="80"
+                placeholder="Enter your country">
+
+            <label>Your Rating</label>
+            <select id="review-rating" required>
+                <option value="">Select rating</option>
+                <option value="5">★★★★★ - Excellent</option>
+                <option value="4">★★★★ - Very Good</option>
+                <option value="3">★★★ - Good</option>
+                <option value="2">★★ - Fair</option>
+                <option value="1">★ - Poor</option>
+            </select>
+
+            <label>Your Experience</label>
+            <textarea
+                id="review-text"
+                maxlength="2000"
+                required
+                placeholder="Tell us about your safari experience..."></textarea>
+
+            <button id="submit-review" type="submit">
+                Submit Review
+            </button>
+
+            <p id="review-message" aria-live="polite"></p>
+
+        </form>
+    </div>
+</section>
+
+
   <!-- ==========================================================================
        INTERACTIVE HUB: SPOT THE CROCODILE GAME, ANATOMY & PASSPORT
        ========================================================================== -->
