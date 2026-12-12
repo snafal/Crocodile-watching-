@@ -16,6 +16,8 @@ document.addEventListener('DOMContentLoaded', () => {
   initBookingEngine();
   initBlogModal();
   initAttractionFilters();
+  initFAQAccordion();
+  initModalAccessibility();
 });
 
 /* ==========================================================================
@@ -27,37 +29,45 @@ function initNavigation() {
   const navMenu = document.querySelector('.nav-menu');
   const navLinks = document.querySelectorAll('.nav-link');
 
+  // Highlight active nav link based on current page path
+  const currentPath = window.location.pathname.split('/').pop() || 'index.html';
+  navLinks.forEach(link => {
+    const href = link.getAttribute('href') || '';
+    const linkPage = href.split('#')[0] || 'index.html';
+    if (linkPage === currentPath || (currentPath === '' && linkPage === 'index.html')) {
+      link.classList.add('active');
+      link.setAttribute('aria-current', 'page');
+    } else if (!href.startsWith('#')) {
+      link.classList.remove('active');
+      link.removeAttribute('aria-current');
+    }
+  });
+
   window.addEventListener('scroll', () => {
+    if (!header) return;
     if (window.scrollY > 50) {
       header.classList.add('scrolled');
     } else {
       header.classList.remove('scrolled');
     }
-
-    // Active link highlighting based on section scroll
-    const sections = document.querySelectorAll('section[id]');
-    const scrollY = window.pageYOffset;
-
-    sections.forEach(current => {
-      const sectionHeight = current.offsetHeight;
-      const sectionTop = current.offsetTop - 120;
-      const sectionId = current.getAttribute('id');
-
-      if (scrollY > sectionTop && scrollY <= sectionTop + sectionHeight) {
-        navLinks.forEach(link => {
-          if (link.getAttribute('href') === `#${sectionId}`) {
-            link.classList.add('active');
-          } else {
-            link.classList.remove('active');
-          }
-        });
-      }
-    });
   });
 
   if (mobileToggle && navMenu) {
+    mobileToggle.setAttribute('aria-expanded', 'false');
+
+    const closeMobileMenu = () => {
+      navMenu.classList.remove('open');
+      mobileToggle.setAttribute('aria-expanded', 'false');
+      const icon = mobileToggle.querySelector('i');
+      if (icon) {
+        icon.classList.add('fa-bars');
+        icon.classList.remove('fa-times');
+      }
+    };
+
     mobileToggle.addEventListener('click', () => {
-      navMenu.classList.toggle('open');
+      const isOpen = navMenu.classList.toggle('open');
+      mobileToggle.setAttribute('aria-expanded', isOpen ? 'true' : 'false');
       const icon = mobileToggle.querySelector('i');
       if (icon) {
         icon.classList.toggle('fa-bars');
@@ -66,14 +76,13 @@ function initNavigation() {
     });
 
     navLinks.forEach(link => {
-      link.addEventListener('click', () => {
-        navMenu.classList.remove('open');
-        const icon = mobileToggle.querySelector('i');
-        if (icon) {
-          icon.classList.add('fa-bars');
-          icon.classList.remove('fa-times');
-        }
-      });
+      link.addEventListener('click', closeMobileMenu);
+    });
+
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape' && navMenu.classList.contains('open')) {
+        closeMobileMenu();
+      }
     });
   }
 }
@@ -276,6 +285,7 @@ function initSpotCrocodileGame() {
   const startBtn = document.getElementById('startGameBtn');
   const nextLevelBtn = document.getElementById('nextLevelBtn');
   const hintBtn = document.getElementById('hintGameBtn');
+  const gameSection = document.getElementById('tab-game');
 
   if (startBtn) startBtn.addEventListener('click', startNewGame);
   if (nextLevelBtn) nextLevelBtn.addEventListener('click', loadNextGameLevel);
@@ -289,16 +299,44 @@ function initSpotCrocodileGame() {
     });
   }
 
+  // Wire up Level 1 hotspot immediately; start timer when game enters viewport
+  const hotspotEl = document.getElementById('gameHotspot');
+  if (hotspotEl) {
+    hotspotEl.onclick = handleCrocodileSpotFound;
+  }
+
+  if (gameSection) {
+    let hasStarted = false;
+    if ('IntersectionObserver' in window) {
+      const observer = new IntersectionObserver((entries) => {
+        entries.forEach(entry => {
+          if (entry.isIntersecting && !hasStarted && gameSection.classList.contains('active')) {
+            hasStarted = true;
+            loadGameLevel(0);
+            observer.disconnect();
+          }
+        });
+      }, { threshold: 0.35 });
+      observer.observe(gameSection);
+    } else {
+      loadGameLevel(0);
+    }
+  }
+
   // Interactive panel tab buttons
   const tabBtns = document.querySelectorAll('.interactive-tabs-nav .tab-btn');
   const panels = document.querySelectorAll('.interactive-panel');
 
   tabBtns.forEach(btn => {
     btn.addEventListener('click', () => {
-      tabBtns.forEach(b => b.classList.remove('active'));
+      tabBtns.forEach(b => {
+        b.classList.remove('active');
+        b.setAttribute('aria-selected', 'false');
+      });
       panels.forEach(p => p.classList.remove('active'));
 
       btn.classList.add('active');
+      btn.setAttribute('aria-selected', 'true');
       const targetPanel = document.getElementById(btn.getAttribute('data-target'));
       if (targetPanel) targetPanel.classList.add('active');
     });
@@ -433,8 +471,8 @@ function showVictoryModal() {
         <p style="margin-top: 14px; font-weight: 700; color: var(--color-forest);">Ready to experience this in real life with guide Bashitha?</p>
       </div>
 
-      <div style="margin-top: 28px; display: flex; justify-content: center; gap: 14px;">
-        <a href="#contact" class="btn btn-primary" onclick="closeModal()">Book Live Safari with Bashitha</a>
+      <div style="margin-top: 28px; display: flex; justify-content: center; gap: 14px; flex-wrap: wrap;">
+        <a href="contact.html?tour=classic" class="btn btn-primary" onclick="closeModal()">Book Live Safari with Bashitha</a>
         <button class="btn btn-whatsapp" onclick="sendWhatsAppDirect('Classic Crocodile Safari')">
           <i class="fab fa-whatsapp"></i> WhatsApp Bashitha
         </button>
@@ -629,7 +667,7 @@ function initSafariQuiz() {
           <h3 style="font-size: 1.5rem; margin: 10px 0 6px;">${recommended.title}</h3>
           <p style="color: var(--color-text-muted); font-size: 0.95rem; margin-bottom: 16px;">${recommended.desc}</p>
           <div style="display: flex; justify-content: center; gap: 12px; flex-wrap: wrap;">
-            <a href="#contact" class="btn btn-primary" onclick="preselectTour('${recommended.packageId}')">Book This Tour</a>
+            <a href="contact.html?tour=${recommended.packageId}" class="btn btn-primary" onclick="preselectTour('${recommended.packageId}')">Book This Tour</a>
             <button class="btn btn-whatsapp" onclick="sendWhatsAppDirect('${recommended.title}')">
               <i class="fab fa-whatsapp"></i> Quick WhatsApp Booking
             </button>
@@ -641,10 +679,18 @@ function initSafariQuiz() {
   });
 }
 
+const TOUR_MAP = {
+  classic: 'Classic Crocodile Safari',
+  sunrise: 'Sunrise Birding & Safari',
+  sunset: 'Golden Sunset Cruise',
+  photo: 'Private Photography Special',
+  family: 'Family River Adventure'
+};
+
 function preselectTour(packageId) {
   const tourSelect = document.getElementById('bookingTour');
-  if (tourSelect) {
-    tourSelect.value = packageId;
+  if (tourSelect && TOUR_MAP[packageId]) {
+    tourSelect.value = TOUR_MAP[packageId];
   }
 }
 
@@ -654,6 +700,28 @@ function preselectTour(packageId) {
 function initBookingEngine() {
   const bookingForm = document.getElementById('safariBookingForm');
   const heroBookingBar = document.getElementById('heroBookingForm');
+
+  // Set default date & min date to today so booking inputs are never stale
+  const today = new Date();
+  const yyyy = today.getFullYear();
+  const mm = String(today.getMonth() + 1).padStart(2, '0');
+  const dd = String(today.getDate()).padStart(2, '0');
+  const todayIso = `${yyyy}-${mm}-${dd}`;
+
+  ['heroDateSelect', 'bookingDate'].forEach(id => {
+    const dateInput = document.getElementById(id);
+    if (dateInput) {
+      dateInput.min = todayIso;
+      dateInput.value = todayIso;
+    }
+  });
+
+  // Pre-select tour from ?tour=... query parameter if present
+  const params = new URLSearchParams(window.location.search);
+  const tourParam = params.get('tour');
+  if (tourParam) {
+    preselectTour(tourParam);
+  }
 
   if (bookingForm) {
     bookingForm.addEventListener('submit', (e) => {
@@ -945,34 +1013,42 @@ const ARTICLES_DATABASE = {
 function initBlogModal() {
   const blogCards = document.querySelectorAll('.blog-card');
 
-  blogCards.forEach(card => {
-    card.addEventListener('click', () => {
-      const articleKey = card.getAttribute('data-article');
-      const article = ARTICLES_DATABASE[articleKey];
-      if (!article) return;
+  const openArticle = (card) => {
+    const articleKey = card.getAttribute('data-article');
+    const article = ARTICLES_DATABASE[articleKey];
+    if (!article) return;
 
-      const modal = document.getElementById('universalModal');
-      const modalImg = document.getElementById('modalHeroImg');
-      const modalBody = document.getElementById('modalContentBody');
-      if (!modal || !modalBody) return;
+    const modal = document.getElementById('universalModal');
+    const modalImg = document.getElementById('modalHeroImg');
+    const modalBody = document.getElementById('modalContentBody');
+    if (!modal || !modalBody) return;
 
-      if (modalImg) modalImg.src = article.image;
-      modalBody.innerHTML = `
-        <div>
-          <span class="section-tag">${article.tag}</span>
-          <h2>${article.title}</h2>
-          <div class="modal-article-text">
-            ${article.content}
-          </div>
-          <div style="margin-top: 32px; padding-top: 20px; border-top: 1px solid var(--color-border); display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 14px;">
-            <button class="btn btn-whatsapp" onclick="sendWhatsAppDirect('${article.title}')">
-              <i class="fab fa-whatsapp"></i> Ask Bashitha About This Tour
-            </button>
-            <button class="btn btn-outline-light" style="color: var(--color-primary-dark); border-color: var(--color-border);" onclick="closeModal()">Close Article</button>
-          </div>
+    if (modalImg) modalImg.src = article.image;
+    modalBody.innerHTML = `
+      <div>
+        <span class="section-tag">${article.tag}</span>
+        <h2>${article.title}</h2>
+        <div class="modal-article-text">
+          ${article.content}
         </div>
-      `;
-      modal.classList.add('active');
+        <div style="margin-top: 32px; padding-top: 20px; border-top: 1px solid var(--color-border); display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 14px;">
+          <button type="button" class="btn btn-whatsapp" onclick="sendWhatsAppDirect('${article.title}')">
+            <i class="fab fa-whatsapp"></i> Ask Bashitha About This Tour
+          </button>
+          <button type="button" class="btn btn-outline-light" style="color: var(--color-primary-dark); border-color: var(--color-border);" onclick="closeModal()">Close Article</button>
+        </div>
+      </div>
+    `;
+    modal.classList.add('active');
+  };
+
+  blogCards.forEach(card => {
+    card.addEventListener('click', () => openArticle(card));
+    card.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter' || e.key === ' ') {
+        e.preventDefault();
+        openArticle(card);
+      }
     });
   });
 }
@@ -981,6 +1057,35 @@ function initBlogModal() {
 function closeModal() {
   const modal = document.getElementById('universalModal');
   if (modal) modal.classList.remove('active');
+}
+
+function initModalAccessibility() {
+  const modal = document.getElementById('universalModal');
+  if (!modal) return;
+
+  modal.addEventListener('click', (e) => {
+    if (e.target === modal) {
+      closeModal();
+    }
+  });
+
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape' && modal.classList.contains('active')) {
+      closeModal();
+    }
+  });
+}
+
+function initFAQAccordion() {
+  const faqQuestions = document.querySelectorAll('.faq-question');
+  faqQuestions.forEach(btn => {
+    btn.addEventListener('click', () => {
+      const item = btn.closest('.faq-item');
+      if (!item) return;
+      const isOpen = item.classList.toggle('open');
+      btn.setAttribute('aria-expanded', isOpen ? 'true' : 'false');
+    });
+  });
 }
 
 // Make closeModal and WhatsApp functions accessible globally
